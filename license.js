@@ -13,7 +13,7 @@ async function boot(){
     const app=initializeApp(config),auth=getAuth(app),functions=getFunctions(app,'europe-west1');
     if(!auth.currentUser)await signInAnonymously(auth);
     const verify=httpsCallable(functions,'verifyEntitlement'),activate=httpsCallable(functions,'activateLicense');
-    const unlock=()=>{document.body.classList.remove('license-locked');document.querySelector('#licenseGate').remove()};
+    const unlock=()=>{document.body.classList.remove('license-locked');document.querySelector('#licenseGate').remove();window.dispatchEvent(new Event('torlac-license-ready'))};
     try{await verify({deviceId});unlock()}catch{say('Unesite licencni ključ koji ste dobili od administratora.',true)}
     form.onsubmit=async e=>{e.preventDefault();say('Aktivacija licence…');try{await activate({key:new FormData(form).get('key'),deviceId});unlock()}catch(err){say(err.message||'Aktivacija nije uspela.',true)}};
   }catch{say('Licencni servis još nije podešen. Obratite se administratoru.');}
