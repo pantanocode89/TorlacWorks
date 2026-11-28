@@ -11,17 +11,16 @@ const validDevice=id=>typeof id==='string'&&/^[a-zA-Z0-9-]{16,80}$/.test(id);
 exports.activateLicense=onCall({region:REGION},async request=>{
   const uid=caller(request),{key,deviceId}=request.data||{}; if(!validDevice(deviceId)||typeof key!=='string')fail('invalid-argument','Neispravni podaci za aktivaciju.');
   const ref=db.collection('licenses').doc(hash(key));
-  await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)fail('not-found','Licencni ključ nije pronađen.');if(snap.data().revoked)fail('permission-denied','Licenca je opozvana.');const devices=ref.collection('devices'),device=devices.doc(hash(deviceId)),existing=await tx.get(device);if(!existing.exists){const all=await tx.get(devices);if(all.size>=2)fail('resource-exhausted','Licenca već koristi dva uređaja. Administrator može resetovati uređaj.');}tx.set(device,{uid,deviceId,activatedAt:existing.exists?existing.data().activatedAt:FieldValue.serverTimestamp(),lastVerifiedAt:FieldValue.serverTimestamp()},{merge:true});tx.update(ref,{updatedAt:FieldValue.serverTimestamp()});});
-  return {ok:true};
+  await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)fail('not-found','Licencni ključ nije pronađen.');const license=snap.data();if(license.revoked)fail('permission-denied','Licenca je opozvana.');if(license.deviceId&&license.deviceId!==deviceId)fail('permission-denied','Ovaj ključ je već vezan za drugi uređaj. Za novi uređaj zatražite novi ključ od administratora.');tx.set(ref,{uid,deviceId,activatedAt:license.activatedAt||FieldValue.serverTimestamp(),lastVerifiedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});});
+  return {ok:true,licenseId:ref.id};
 });
 exports.verifyEntitlement=onCall({region:REGION},async request=>{
-  const uid=caller(request),{deviceId}=request.data||{};if(!validDevice(deviceId))fail('invalid-argument','Neispravan uređaj.');
-  const query=await db.collectionGroup('devices').where('uid','==',uid).where('deviceId','==',deviceId).limit(1).get();if(query.empty)fail('permission-denied','Nema aktivne licence za ovaj uređaj.');
-  const device=query.docs[0].ref,ref=device.parent.parent,license=(await ref.get()).data();if(!license||license.revoked)fail('permission-denied','Licenca je opozvana.');await device.update({lastVerifiedAt:FieldValue.serverTimestamp()});return {ok:true};
+  const uid=caller(request),{deviceId,licenseId}=request.data||{};if(!validDevice(deviceId)||typeof licenseId!=='string'||!/^[a-f0-9]{64}$/.test(licenseId))fail('invalid-argument','Neispravna licenca ili uređaj.');
+  const ref=db.collection('licenses').doc(licenseId),snap=await ref.get(),license=snap.data();if(!license||license.revoked||license.uid!==uid||license.deviceId!==deviceId)fail('permission-denied','Nema aktivne licence za ovaj uređaj.');await ref.update({lastVerifiedAt:FieldValue.serverTimestamp()});return {ok:true,licensedTo:license.customer};
 });
 exports.adminCreateLicense=onCall({region:REGION},async request=>{
   administrator(request);const key=String(request.data?.key||'').trim();if(key.length<12)fail('invalid-argument','Licencni ključ je prekratak.');
-  await db.collection('licenses').doc(hash(key)).create({revoked:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return {ok:true};
+  await db.collection('licenses').doc(hash(key)).create({customer:'Vecko Sokolović',revoked:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return {ok:true};
 });
 exports.adminSetRevocation=onCall({region:REGION},async request=>{
   administrator(request);const key=String(request.data?.key||'').trim();if(!key)fail('invalid-argument','Nedostaje licencni ključ.');
@@ -29,6 +28,6 @@ exports.adminSetRevocation=onCall({region:REGION},async request=>{
 });
 exports.adminResetDevice=onCall({region:REGION},async request=>{
   administrator(request);const key=String(request.data?.key||'').trim(),deviceId=request.data?.deviceId;if(!key||!validDevice(deviceId))fail('invalid-argument','Nedostaju podaci o licenci ili uređaju.');
-  await db.collection('licenses').doc(hash(key)).collection('devices').doc(hash(deviceId)).delete();return {ok:true};
+  const ref=db.collection('licenses').doc(hash(key)),snap=await ref.get();if(!snap.exists)fail('not-found','Licencni ključ nije pronađen.');if(snap.data().deviceId!==deviceId)fail('not-found','Ovaj uređaj nije vezan za taj ključ.');await ref.update({deviceId:FieldValue.delete(),uid:FieldValue.delete(),activatedAt:FieldValue.delete(),lastVerifiedAt:FieldValue.delete(),updatedAt:FieldValue.serverTimestamp()});return {ok:true};
 });
 // Grant the owner custom claim {admin:true} once with the Admin SDK. All license data remains inaccessible from clients.
