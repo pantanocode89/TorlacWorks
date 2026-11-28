@@ -1,5 +1,5 @@
-const CACHE='torlac-licensed-v18';
-const CORE=['style.css','intro.js','manifest.json','icon-192.png','icon-512.png','logo.svg','logo-print.svg','hero.webp'];
+const CACHE='torlac-vecko-v18';
+const CORE=['style.css','intro.js','manifest.json','pin.js','icon-192.png','icon-512.png','logo.svg','logo-print.svg','hero.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin===location.origin&&['/','/index.html','/app.js','/license.js'].includes(u.pathname)){e.respondWith(fetch(e.request));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin===location.origin&&['/','/index.html','/app.js','/pin.js'].includes(u.pathname)){e.respondWith(fetch(e.request));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('torlac-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
