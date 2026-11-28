@@ -69,3 +69,12 @@ const baseOffer=offer,baseOfferFile=offerFile;
 const withVeckoContact=run=>{const originalName=db.settings.name;db.settings.name=`${originalName||'TorlacWorks'} · ${veckoOfferContact}`;try{return run()}finally{db.settings.name=originalName}};
 offer=function(id){return withVeckoContact(()=>baseOffer(id))};
 offerFile=function(id){return withVeckoContact(()=>baseOfferFile(id))};
+
+// Older saved jobs used several different property names for a material.
+// Keep those entries readable while every new entry is stored under `name`.
+function materialLabel(item){
+ if(typeof item==='string')return item;
+ if(!item||typeof item!=='object')return 'Materijal bez naziva';
+ return String(item.name??item.item??item.material??item.label??item.text??item.description??item.value??Object.values(item).find(value=>typeof value==='string'&&value.trim())??'Materijal bez naziva');
+}
+function jobMaterial(id){let j=db.jobs.find(x=>x.id===id),m=$('modal'),items=j.materials||[];m.innerHTML=`<h2>Materijal</h2><p class="muted">Označite šta je već kupljeno.</p>${items.map((x,i)=>`<p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" style="width:auto" ${x.bought?'checked':''} onchange="toggleMaterial('${id}',${i})"><span style="${x.bought?'text-decoration:line-through;opacity:.65':''}">${esc(materialLabel(x))}</span></label></p>`).join('')||'<p class="muted">Još nema unetog materijala.</p>'}<form id="materialform"><label>Materijal i količina<input name="item" required placeholder="npr. 20 m² pločica"></label><button>Dodaj na listu</button></form>${btn('Gotovo',"$('modal').close()")}`;$('materialform').onsubmit=e=>{e.preventDefault();(j.materials??=[]).push({name:e.target.elements.item.value,bought:false});save();m.close();jobMaterial(id)};m.showModal()}
