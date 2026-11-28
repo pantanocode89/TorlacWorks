@@ -25,3 +25,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 
 /* v13.3: Torlac Solutions brand */
 #intro{background:#111111;color:#F4F0E8;font-family:"Sora","Segoe UI",Arial,sans-serif}.intro-brand{color:#F4F0E8;padding:24px;max-width:100%}.intro-brand svg{filter:none}.intro-name{color:#F4F0E8;font-weight:500;font-size:clamp(24px,7vw,34px);letter-spacing:-.04em;line-height:1.15}.intro-author{color:#F4F0E8;font-weight:400;font-size:14px;letter-spacing:0;line-height:1.5}
+/* v18 entitlement gate: application remains unusable until the server verifies a license. */
+.license-locked > aside,.license-locked > main,.license-locked > .mobile{visibility:hidden}
+.license-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#28292d;color:#f4f0e8}
+.license-card{width:min(100%,440px);padding:32px;border:1px solid #b66a2b;border-radius:16px;background:#34353a;box-shadow:0 16px 50px #0008}
+.license-card h1{margin:0 0 12px}.license-card form{display:grid;gap:12px;margin:22px 0}.license-card input{box-sizing:border-box;width:100%;margin-top:6px;padding:12px;border:1px solid #a7a09a;border-radius:8px;font:inherit;text-transform:uppercase}.license-card button{padding:12px;border:0;border-radius:8px;background:#e87b16;color:#fff;font:inherit;font-weight:700;cursor:pointer}
