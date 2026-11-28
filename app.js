@@ -95,6 +95,15 @@ async function enableReminders(){if(!('Notification' in window)){alert('Ovaj pre
 setInterval(checkTomorrowReminders,300000);
 render();
 
+// Keep measurements available, but group them under one clear tools category.
+let measurementIndex=pages.indexOf('Merenja');if(measurementIndex>=0)pages.splice(measurementIndex,1);if(!pages.includes('Alati'))pages.splice(pages.indexOf('Kalkulator'),0,'Alati');
+const goBeforeTools=go;
+go=function(next){return goBeforeTools(next==='Merenja'?'Alati':next)};
+function openMeasurements(){page='Merenja';selected=null;renderBeforeTools()}
+const renderBeforeTools=render;
+render=function(){if(page!=='Alati')return renderBeforeTools();let previous=page;page='Pregled';renderBeforeTools();page=previous;document.body.classList.remove('home');$('nav').innerHTML=pages.map(item=>`<button class="${item==='Alati'?'active':''}" onclick="go('${item}')">${icon(item)}${item}</button>`).join('');$('app').innerHTML=`<div class="eyebrow">TORLACWORKS / ALATI</div><h1>Merenja i kalkulacije</h1><div class="card"><h2>Zarada</h2><p class="muted">Prihodi, troškovi, naplata i pregled po poslovima.</p>${btn('Otvori Moj novčanik',"go('Moj novčanik')")}</div><div class="card"><h2>Merenja</h2><p class="muted">Kvadratura, dužina, zidovi, podovi, zapremina i sačuvana merenja.</p>${btn('Otvori merenja','openMeasurements()')}</div><div class="card"><h2>Kalkulacije</h2><p class="muted">Proračun materijala i cene rada.</p>${btn('Otvori kalkulator',"go('Kalkulator')")}</div>`};
+render();
+
 // Data-safe migration for albums and richer phases. Existing entries stay intact.
 for(const job of db.jobs){job.photos??=[];job.tasks??=[];job.materials??=[];job.photos=job.photos.map(photo=>typeof photo==='string'?{src:photo,group:'pre'}:photo);job.tasks=job.tasks.map(task=>typeof task==='string'?{name:task,description:'',start:'',end:'',status:'u toku',notes:'',done:false}:task)}save();
 function phases(id){let j=db.jobs.find(job=>job.id===id),m=$('modal'),rows=j.tasks||[];m.innerHTML='<h2>Faze radova</h2>'+rows.map((task,index)=>'<div class="card"><b>'+esc(task.name)+'</b><p>'+esc(task.description||'')+'</p><p class="muted">'+esc(task.start||'Bez početka')+' — '+esc(task.end||'Bez završetka')+'</p><label><input type="checkbox" style="width:auto" '+(task.done?'checked':'')+' onchange="phaseDone(\''+id+'\','+index+',this.checked)"> Završeno</label>'+btn('Izmeni',"phaseEdit('"+id+"',"+index+")")+btn('Obriši',"phaseDelete('"+id+"',"+index+")")+'</div>').join('')+btn('+ Dodaj fazu',"phaseEdit('"+id+"')")+btn('Gotovo',"$('modal').close()'");m.showModal()}
