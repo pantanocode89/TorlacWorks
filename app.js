@@ -95,6 +95,117 @@ async function enableReminders(){if(!('Notification' in window)){alert('Ovaj pre
 setInterval(checkTomorrowReminders,300000);
 render();
 
+// Simple construction-work dashboard: everything important lives inside one job.
+let activeJobTab='pregled';
+for(const job of db.jobs){job.payments??=[];job.materials??=[];job.extras??=[];job.tasks??=[];job.photos??=[]}save();
+function jobCosts(job){return sum(db.expenses.filter(item=>item.job===job.id),item=>item.amount)+sum(job.materials,item=>item.amount)+sum(job.extras,item=>item.amount)}
+function setJobStatus(id,status){const job=db.jobs.find(item=>item.id===id);job.status=status;save();openJob(id)}
+function jobPhone(id){const job=db.jobs.find(item=>item.id===id),client=db.clients.find(item=>item.id===job.client);if(client?.phone)location.href='tel:'+client.phone}
+function addSuggestedPhases(id){const job=db.jobs.find(item=>item.id===id),work=(job.works||[]).join(' ').toLowerCase();let suggested=work.includes('fasad')?['Priprema podloge','Skela i zaštita','Izolacija i mrežica','Završni sloj','Čišćenje i primopredaja']:work.includes('moler')?['Zaštita prostora','Priprema zidova','Gletovanje / brušenje','Moleraj','Čišćenje i primopredaja']:['Priprema','Nabavka materijala','Izvođenje radova','Čišćenje','Naplata'];for(const name of suggested)if(!job.tasks.some(task=>task.name===name))job.tasks.push({name,done:false,status:'u toku'});save();openJob(id)}
+function finishJob(id){const job=db.jobs.find(item=>item.id===id);job.status='Završeno';save();openJob(id)}
+function showJobTab(id,tab){activeJobTab=tab;openJob(id)}
+function jobTabContent(job){const id=job.id,currency=job.currency||db.settings.currency,measures=(db.measurements||[]).filter(item=>item.job===id),client=db.clients.find(item=>item.id===job.client),site=db.sites.find(item=>item.id===job.site),cost=jobCosts(job),due=Math.max(0,(Number(job.price)||0)-(Number(job.paid)||0));
+ if(activeJobTab==='pregled')return `<div class="grid">${card('Ugovoreno',money(job.price,currency))}${card('Uplaćeno',money(job.paid,currency))}${card('Za naplatu',money(due,currency))}${card('Troškovi',money(cost,currency))}</div><section class="card"><h2>Sledeći korak</h2><p>${job.tasks.find(task=>!task.done)?.name||'Dodajte fazu radova ili završite posao.'}</p><div class="actions">${btn('Dodaj fazu',`phaseEdit('${id}')`)}${btn('Završi posao',`finishJob('${id}')`)}</div></section><section class="card"><h2>Detalji</h2><p>Mušterija: <b>${esc(client?.name||'—')}</b></p><p>Objekat: <b>${esc(site?.name||'—')}</b></p><p>Adresa: ${esc(site?.address||'Nije uneta')}</p>${site?.address?`<a class="jobmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.address)}">Otvori navigaciju</a>`:''}</section>`;
+ if(activeJobTab==='radovi')return `<section class="card"><h2>Radovi i merenja</h2>${measures.map(item=>`<div class="row"><span><b>${esc(item.work)}</b><br><small>${esc(item.room||'Merenje')}</small></span><b>${Number(item.value).toFixed(2)} ${esc(item.unit)}</b></div>`).join('')||'<p class="muted">Još nema merenja.</p>'}<div class="actions">${btn('Dodaj merenje',`jobMeasureQuick('${id}')`)}${btn('Izmeni posao',`editAllJob('${id}')`)}</div></section><section class="card"><h2>Faze radova · ${progress(job)}%</h2><progress max="100" value="${progress(job)}"></progress>${job.tasks.map((task,index)=>`<label class="phasecheck"><input type="checkbox" ${task.done?'checked':''} onchange="phaseDone('${id}',${index},this.checked)">${esc(task.name)}</label>`).join('')||'<p class="muted">Još nema plana.</p>'}<div class="actions">${btn('Dodaj predložene faze',`addSuggestedPhases('${id}')`)}${btn('Uredi faze',`phases('${id}')`)}</div></section>`;
+ if(activeJobTab==='materijal')return `<section class="card"><h2>Materijal</h2>${job.materials.map((item,index)=>`<div class="row"><label class="phasecheck"><input type="checkbox" ${item.bought?'checked':''} onchange="toggleMaterial('${id}',${index})">${esc(materialLabel(item))}</label><b>${item.amount!=null?money(item.amount,currency):''}</b></div>`).join('')||'<p class="muted">Nema unetog materijala.</p>'}<div class="actions">${btn('Dodaj materijal',`jobMaterial('${id}')`)}${btn('Dodaj trošak',`jobExpense('${id}')`)}</div></section>`;
+ if(activeJobTab==='fotografije')return `<section class="card"><h2>Fotografije</h2><p class="muted">Sačuvajte stanje pre i posle radova uz posao.</p><div class="actions">${btn('Otvori foto-album',`album('${id}')`)}</div></section>`;
+ return `<section class="card"><h2>Naplata</h2><div class="grid">${card('Ugovoreno',money(job.price,currency))}${card('Uplaćeno',money(job.paid,currency))}${card('Ostalo',money(due,currency))}</div>${job.payments.map(payment=>`<div class="row"><span>${esc(payment.date||'')} · ${esc(payment.method||'Uplata')}</span><b>${money(payment.amount,currency)}</b></div>`).join('')||'<p class="muted">Još nema evidentiranih uplata.</p>'}<div class="actions">${btn('Dodaj uplatu',`jobPayment('${id}')`)}${btn('Ponuda / PDF',`offer('${id}')`)}</div></section>`;
+}
+detail=function(id){const job=db.jobs.find(item=>item.id===id);if(!job)return '';const client=db.clients.find(item=>item.id===job.client),tabs=[['pregled','Pregled'],['radovi','Radovi'],['materijal','Materijal'],['fotografije','Fotografije'],['naplata','Naplata']];return `${btn('← Moji poslovi',"go('Poslovi')")}<section class="jobhero"><div><span class="tag">${esc(job.status||'Ponuda')}</span><h2>${esc(client?.name||'Mušterija')}</h2><p>${esc(job.name)} · ${esc(job.due||'Bez roka')}</p></div><select aria-label="Status posla" onchange="setJobStatus('${id}',this.value)">${['Ponuda','Zakazano','U toku','Čeka uplatu','Završeno','Pauzirano'].map(status=>`<option ${status===job.status?'selected':''}>${status}</option>`).join('')}</select></section><div class="jobquick">${btn('Pozovi mušteriju',`jobPhone('${id}')`)}${btn('Dodaj uplatu',`jobPayment('${id}')`)}${btn('Ponuda / PDF',`offer('${id}')`)}</div><nav class="jobtabs">${tabs.map(([key,label])=>`<button class="${activeJobTab===key?'active':''}" onclick="showJobTab('${id}','${key}')">${label}</button>`).join('')}</nav>${jobTabContent(job)}`}
+jobPayment=function(id){const job=db.jobs.find(item=>item.id===id),modal=$('modal');modal.innerHTML=`<h2>Dodaj uplatu</h2><form id="payform"><label>Iznos (${esc(job.currency||db.settings.currency)})<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Datum<input name="date" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label>Način plaćanja<select name="method"><option>Gotovina</option><option>Uplata na račun</option><option>Kartica</option></select></label><button>Sačuvaj uplatu</button></form>${btn('Otkaži',"$('modal').close()")}`;$('payform').onsubmit=event=>{event.preventDefault();const data=Object.fromEntries(new FormData(event.target));data.amount=Number(data.amount);job.payments.push(data);job.paid=(Number(job.paid)||0)+data.amount;save();modal.close();openJob(id)};modal.showModal()};
+jobMaterial=function(id){const job=db.jobs.find(item=>item.id===id),modal=$('modal');modal.innerHTML=`<h2>Dodaj materijal</h2><form id="materialform"><label>Naziv<input name="name" required placeholder="npr. Lepak"></label><label>Količina<input name="quantity" type="number" min="0.01" step="any" required></label><label>Iznos po komadu<input name="unitPrice" type="number" min="0" step="any" required></label><button>Dodaj materijal</button></form>${btn('Otkaži',"$('modal').close()")}`;$('materialform').onsubmit=event=>{event.preventDefault();const data=Object.fromEntries(new FormData(event.target)),quantity=Number(data.quantity),unitPrice=Number(data.unitPrice);job.materials.push({name:data.name,quantity,unitPrice,amount:quantity*unitPrice,bought:false});save();modal.close();openJob(id)};modal.showModal()};
+
+// Veluks Gradnja home screen: no first-run form, no duplicate job section, direct measuring.
+// Existing business profile is preserved; it is configured through Podešavanja.
+const goForVeluks=go;
+go=function(next){if(next==='Merenja'){page='Merenja';selected=null;step=1;return renderBeforeTools()}return goForVeluks(next)};
+const renderForVeluks=render;
+render=function(){
+  renderForVeluks();
+  if(page!=='Pregled')return;
+  document.querySelectorAll('.homejobs').forEach(section=>section.remove());
+  const links=$('app').querySelector('.primarylinks');
+  if(!links)return;
+  links.innerHTML=[
+    ['+','Novi posao',"edit('jobs')"],
+    ['Poslovi','Moji poslovi',"go('Poslovi')"],
+    ['Mušterije','Mušterije',"go('Mušterije')"],
+    ['Merenja','Brzo merenje',"go('Merenja')"]
+  ].map(([symbol,label,action])=>`<button onclick="${action}"><span class="tileicon">${icon(symbol)}</span><strong>${label}</strong><span class="chevron">›</span></button>`).join('');
+};
+render();
+
+// Show the customer and job immediately on the home screen after a job is created.
+const renderWithHomeJobCards=render;
+render=function(){renderWithHomeJobCards();if(page==='Pregled'){const recent=[...db.jobs].slice(-6).reverse();$('app').insertAdjacentHTML('beforeend',`<section class="homejobs"><h2>Moji poslovi</h2>${recent.map(job=>`<button class="card homejobcard" onclick="openJob('${job.id}')"><b>${esc(name(db.clients,job.client))}</b><span>${esc(job.name)}</span><small>${esc(name(db.sites,job.site))} · ${money(job.price,job.currency)}</small></button>`).join('')||'<p class="muted">Kreirajte prvi posao da se ovde pojavi mušterija.</p>'}</section>`);}};
+render();
+
+// Job wizard v2: a new job is always clean.  Completed jobs and all other data stay untouched.
+newJob=function(){
+  delete db.jobDraft; save();
+  jw={step:1,cn:'',phone:'',sn:'',address:'',works:[],measurements:[],rates:{},materials:[],extras:[],tasks:[],currency:db.settings.currency||'EUR',due:''};
+  jobWizard();
+};
+window.TorlacApp={get db(){return db},get page(){return page},get selected(){return selected},get pages(){return pages},save:()=>save(),uid,money,esc,openJob,progress};
+const jobModes={area:['Kvadratura','m²',['Dužina','Širina']],length:['Dužni metar','m',['Dužina']],volume:['Kubikaža','m³',['Dužina','Širina','Visina']],perimeter:['Obim','m',['Dužina','Širina']],triangle:['Trougao','m²',['Osnovica','Visina']],lshape:['L / U površina','m²',['Ukupna dužina','Ukupna širina','Izrez 1 dužina','Izrez 1 širina','Izrez 2 dužina','Izrez 2 širina']],roof:['Krovna ravan','m²',['Dužina strehe','Horizontalni raspon ravni','Visinska razlika']]};
+function isPaintOrGypsum(work){return /moler|gips/i.test(work||'')}
+function wizardMeasureValue(work,mode,values,deduct,ceiling){
+  if(isPaintOrGypsum(work)){
+    const [length,width,height]=values, walls=2*(length+width)*height, ceilingArea=ceiling?length*width:0;
+    return Math.max(0,walls+ceilingArea-deduct);
+  }
+  const [a,b,c,d,e,f]=values;
+  const raw={area:a*b,length:a,volume:a*b*c,perimeter:2*(a+b),triangle:a*b/2,lshape:a*b-c*d-e*f,roof:a*Math.hypot(b,c)}[mode]||0;
+  return Math.max(0,raw-deduct);
+}
+function wizardMeasureFields(){
+  const work=$('jmWork').value, mode=$('jmMode').value, special=isPaintOrGypsum(work), labels=special?['Dužina','Širina','Visina zida']:jobModes[mode][2];
+  $('jmFields').innerHTML=`<label>Prostorija (opciono)<input id="jmRoom" placeholder="npr. Dnevna soba"></label>${labels.map((label,i)=>`<label>${label} (m)<input id="jm${i}" type="number" min="0" step="any" inputmode="decimal" required></label>`).join('')}${special?'<label class="workcheck"><input id="jmCeiling" type="checkbox" checked> Plafon</label>':''}${(special||jobModes[mode][1]==='m²')?'<label>Oduzmi otvore (m²)<input id="jmDed" type="number" min="0" step="any" value="0"></label>':''}<p class="muted">${special?'Površina zidova računa se po dužini, širini i visini; plafon je opcion.':'Izračun se prikazuje kada dodate merenje.'}</p>`;
+}
+function wizardTotals(rows){return ['m','m²','m³'].filter(unit=>rows.some(row=>row.unit===unit)).map(unit=>`${sum(rows.filter(row=>row.unit===unit),row=>row.value).toFixed(2)} ${unit}`).join(' · ')||'Još nema merenja'}
+function jobAddMeasure(){
+  const work=$('jmWork').value,mode=$('jmMode').value,special=isPaintOrGypsum(work), labels=special?['Dužina','Širina','Visina zida']:jobModes[mode][2];
+  const values=labels.map((_,i)=>Number($('jm'+i).value)),deduct=Number($('jmDed')?.value||0),ceiling=!!$('jmCeiling')?.checked,value=wizardMeasureValue(work,mode,values,deduct,ceiling),unit=special?'m²':jobModes[mode][1];
+  if(values.some(value=>!Number.isFinite(value)||value<=0)||!Number.isFinite(value)||value<=0){wizardMessage('Unesite ispravne mere.');return}
+  jw.measurements.push({work,mode:special?'walls-ceiling':mode,v:values,d:deduct,ceiling,value,unit,room:$('jmRoom').value.trim()||'Merenje '+(jw.measurements.length+1)});
+  jobWizard();
+}
+function wizardMessage(text){$('wizardNote').textContent=text}
+function jobPricingTotal(w){
+  const labour=(w.measurements||[]).reduce((total,row)=>total+(Number(w.rates?.[row.work+'|'+row.unit])||0)*row.value,0);
+  return labour+sum(w.materials||[],item=>item.amount)+sum(w.extras||[],item=>item.amount);
+}
+function priceRows(w){
+  const groups={}; (w.measurements||[]).forEach(row=>{const key=row.work+'|'+row.unit;(groups[key]??={work:row.work,unit:row.unit,value:0}).value+=row.value});
+  return Object.entries(groups).map(([key,row])=>`<div class="card"><b>${esc(row.work)}</b><p class="muted">${row.value.toFixed(2)} ${row.unit}</p><label>Cena rada po ${row.unit}<input type="number" min="0" step="any" data-rate="${esc(key)}" value="${esc(w.rates[key]??'')}"></label><p><b>${money(row.value*(Number(w.rates[key])||0),w.currency)}</b></p></div>`).join('')||'<p class="muted">Dodajte merenja da bi se cena rada obračunala automatski.</p>'
+}
+function costRows(type,items){return `<h3>${type==='materials'?'Materijal':'Dodatni troškovi'}</h3>${items.map((item,index)=>`<div class="row"><span>${esc(item.name)}</span><b>${money(item.amount,jw.currency)}</b><button type="button" onclick="jw.${type}.splice(${index},1);jobWizard()">Ukloni</button></div>`).join('')||'<p class="muted">Nema stavki.</p>'}<div class="row"><input id="${type}Name" placeholder="Naziv stavke"><input id="${type}Amount" type="number" min="0" step="any" placeholder="Iznos"><button type="button" onclick="addWizardCost('${type}')">Dodaj</button></div>`}
+function addWizardCost(type){const name=$(`${type}Name`).value.trim(),amount=Number($(`${type}Amount`).value);if(!name||!Number.isFinite(amount)||amount<0){wizardMessage('Unesite naziv i ispravan iznos.');return}jw[type].push({name,amount});jobWizard()}
+jobWizard=function(){
+  const w=jw,m=$('modal'),step=w.step,field=(name,label,type='text',required=false)=>`<label>${label}<input name="${name}" type="${type}" value="${esc(w[name]||'')}" ${required?'required':''}></label>`;
+  let body='';
+  if(step===1)body=`<h2>Ko je mušterija?</h2>${field('cn','Ime i prezime','text',true)}${field('phone','Telefon','tel')}`;
+  if(step===2)body=`<h2>Gde se radi?</h2>${field('sn','Naziv objekta / mesto','text',true)}${field('address','Adresa (opciono)')}`;
+  if(step===3)body=`<h2>Šta se radi?</h2><div class="workgrid">${[...new Set([...workTypes,...(db.customWorks||[]),...w.works])].map(type=>`<label class="workcheck"><input type="checkbox" value="${esc(type)}" ${w.works.includes(type)?'checked':''} onchange="toggleWork(this.value,this.checked)">${esc(type)}</label>`).join('')}</div><label>Dodaj svoju vrstu radova<input id="customWork" placeholder="npr. Montaža kuhinje"></label><button type="button" onclick="addCustomWork()">+ Dodaj radove</button>`;
+  if(step===4)body=`<h2>Merenja</h2><p class="muted">${wizardTotals(w.measurements)}</p>${w.measurements.map((row,index)=>`<div class="card row"><span><b>${esc(row.work)}</b><br>${esc(row.room)} · ${row.value.toFixed(2)} ${row.unit}${row.ceiling?' · sa plafonom':''}</span><button type="button" onclick="jw.measurements.splice(${index},1);jobWizard()">Ukloni</button></div>`).join('')}<label>Za koje radove?<select id="jmWork" onchange="wizardMeasureFields()">${w.works.map(type=>`<option>${esc(type)}</option>`).join('')}</select></label><label>Vrsta merenja<select id="jmMode" onchange="wizardMeasureFields()">${Object.entries(jobModes).map(([key,value])=>`<option value="${key}">${value[0]}</option>`).join('')}</select></label><div id="jmFields"></div><button type="button" onclick="jobAddMeasure()">+ Dodaj merenje</button>`;
+  if(step===5)body=`<h2>Cena i rok</h2>${priceRows(w)}${costRows('materials',w.materials)}${costRows('extras',w.extras)}<div class="card"><span class="muted">Ukupno</span><div class="value" id="jwTotal">${money(jobPricingTotal(w),w.currency)}</div></div><label>Valuta<select name="currency">${currencies.map(currency=>`<option ${currency===w.currency?'selected':''}>${currency}</option>`).join('')}</select></label>${field('due','Rok','date')}`;
+  if(step===6)body=`<h2>Faze radova</h2><p class="muted">Dodajte plan rada pre čuvanja posla.</p>${w.tasks.map((task,index)=>`<div class="card row"><span>${esc(task.name)}</span><button type="button" onclick="jw.tasks.splice(${index},1);jobWizard()">Ukloni</button></div>`).join('')}<div class="row"><input id="phaseName" placeholder="npr. Priprema podloge"><button type="button" onclick="addWizardPhase()">Dodaj fazu</button></div>`;
+  m.classList.add('jobwizard');m.innerHTML=`<div class="wizardsteps">Novi posao · Korak ${step} od 6<progress max="6" value="${step}"></progress></div><form id="jwForm"><div class="jwbody">${body}<p id="wizardNote" class="muted"></p></div><div class="jwbuttons"><button>${step===6?'Sačuvaj posao':step===4?'Dalje (merenja nisu obavezna)':'Dalje →'}</button><button type="button" onclick="jobBack()">${step===1?'Otkaži':'Nazad'}</button></div></form>`;
+  $('jwForm').oninput=event=>{if(event.target.name&&event.target.name in w)w[event.target.name]=event.target.value;if(event.target.dataset.rate){w.rates[event.target.dataset.rate]=event.target.value;$('jwTotal').textContent=money(jobPricingTotal(w),w.currency)}};
+  $('jwForm').onsubmit=event=>{event.preventDefault();if(step===3&&!w.works.length){wizardMessage('Izaberite najmanje jednu vrstu radova.');return}if(step===6){commitJob();return}w.step++;jobWizard()};
+  if(step===4)wizardMeasureFields();if(!m.open)m.showModal();m.onclose=()=>m.classList.remove('jobwizard');
+};
+jobBack=function(){if(jw.step===1){delete db.jobDraft;$('modal').close()}else{jw.step--;jobWizard()}};
+function addWizardPhase(){const name=$('phaseName').value.trim();if(!name){wizardMessage('Unesite naziv faze.');return}jw.tasks.push({name,description:'',start:'',end:'',status:'u toku',notes:'',done:false});jobWizard()}
+commitJob=function(){
+  const w=jw,id=uid(),client=uid(),site=uid(),next=JSON.parse(JSON.stringify(db));
+  next.clients.push({id:client,name:w.cn.trim(),phone:w.phone||''});next.sites.push({id:site,name:w.sn.trim(),address:w.address||'',client});
+  const price=jobPricingTotal(w);next.jobs.push({id,name:w.works.join(', '),works:w.works,workPrices:w.rates,currency:w.currency,client,site,notes:'',price,paid:0,due:w.due,status:'Ponuda',tasks:w.tasks,photos:[],materials:w.materials,extras:w.extras});
+  (next.measurements??=[]).push(...w.measurements.map(row=>({...row,id:uid(),site,job:id})));delete next.jobDraft;db=next;save();jw=null;$('modal').close();openJob(id);
+};
+// The offer view is printable as a PDF and carries all calculated job data.
+offer=function(id){const job=db.jobs.find(item=>item.id===id),rows=(db.measurements||[]).filter(item=>item.job===id),costs=[...(job.materials||[]).map(item=>({...item,type:'Materijal'})),...(job.extras||[]).map(item=>({...item,type:'Dodatni trošak'}))];$('app').innerHTML=`<article class="card offerdoc"><div class="offerbrand"><h1>${esc(db.settings.person||db.settings.name)}</h1></div><h2 class="offertitle">Ponuda i plan radova</h2><div class="offermeta"><p>Mušterija: ${esc(name(db.clients,job.client))}</p><p>Objekat: ${esc(name(db.sites,job.site))}</p><p>Rok: ${esc(job.due||'Nije unet')}</p></div><h3>Merenja i cena rada</h3><table class="offertable"><thead><tr><th>Radovi / prostorija</th><th>Mera</th><th>Cena</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${esc(row.work)} · ${esc(row.room)}</td><td>${row.value.toFixed(2)} ${row.unit}</td><td>${money(row.value*(Number(job.workPrices?.[row.work+'|'+row.unit])||0),job.currency)}</td></tr>`).join('')||'<tr><td colspan="3">Nema unetih merenja.</td></tr>'}</tbody></table><h3>Troškovi</h3><table class="offertable"><tbody>${costs.map(item=>`<tr><td>${esc(item.type)} · ${esc(item.name)}</td><td></td><td>${money(item.amount,job.currency)}</td></tr>`).join('')||'<tr><td colspan="3">Nema dodatnih troškova.</td></tr>'}</tbody></table><h3>Faze radova</h3><ol>${(job.tasks||[]).map(task=>`<li>${esc(task.name)}</li>`).join('')||'<li>Plan nije unet.</li>'}</ol><div class="offertotal"><span>Ukupno</span><strong>${money(job.price,job.currency)}</strong></div><p class="offernote">Informativna ponuda, nije fiskalni račun.</p><div class="offeractions">${btn('Sačuvaj kao PDF','window.print()')}${btn('Nazad',`openJob('${id}')`)}</div></article>`};
+
 let walletChartRange='month';
 function setWalletChartRange(value){walletChartRange=value;render()}
 function chartDate(item){return String(item.paidDate||item.date||item.createdAt||item.due||new Date().toISOString().slice(0,10))}
@@ -132,3 +243,62 @@ detail=function(id){return oldDetailForEdit(id).replaceAll("edit('jobs','"+id+"'
 const oldRenderForClients=render;
 render=function(){oldRenderForClients();if(page==='Mušterije')$('app').innerHTML='<h1>Mušterije</h1>'+btn('+ Dodaj mušteriju',"edit('clients')")+db.clients.map(c=>'<div class="card"><b>'+esc(c.name)+'</b><p>'+(c.phone?'<a href="tel:'+esc(c.phone)+'">📞 '+esc(c.phone)+'</a>':'Telefon nije unet')+'</p>'+btn('Izmeni',"edit('clients','"+c.id+"')")+'</div>').join('')};
 render();
+
+const finalRenderForHomeJobCards=render;
+render=function(){finalRenderForHomeJobCards();if(page==='Pregled'){const recent=[...db.jobs].slice(-6).reverse();$('app').insertAdjacentHTML('beforeend',`<section class="homejobs"><h2>Moji poslovi</h2>${recent.map(job=>`<button class="card homejobcard" onclick="openJob('${job.id}')"><b>${esc(name(db.clients,job.client))}</b><span>${esc(job.name)}</span><small>${esc(name(db.sites,job.site))} · ${money(job.price,job.currency)}</small></button>`).join('')||'<p class="muted">Kreirajte prvi posao da se ovde pojavi mušterija.</p>'}</section>`);}};
+render();
+
+// Final home-screen override for Veluks Gradnja.
+// Existing business profile is preserved; it is configured through Podešavanja.
+const finalGoForVeluks=go;
+go=function(next){if(next==='Merenja'){page='Merenja';selected=null;step=1;return renderBeforeTools()}return finalGoForVeluks(next)};
+const finalRenderForVeluks=render;
+render=function(){finalRenderForVeluks();if(page==='Pregled'){document.querySelectorAll('.homejobs').forEach(section=>section.remove());const links=$('app').querySelector('.primarylinks');if(links)links.innerHTML=[['+','Novi posao',"edit('jobs')"],['Poslovi','Moji poslovi',"go('Poslovi')"],['Mušterije','Mušterije',"go('Mušterije')"],['Merenja','Brzo merenje',"go('Merenja')"]].map(([symbol,label,action])=>`<button onclick="${action}"><span class="tileicon">${icon(symbol)}</span><strong>${label}</strong><span class="chevron">›</span></button>`).join('');}};
+render();
+
+// Final labels and card order requested for Veluks Gradnja.
+wizardMeasureFields=function(){const work=$('jmWork').value,mode=$('jmMode').value,special=isPaintOrGypsum(work),labels=special?['Dužina','Širina','Visina zida']:jobModes[mode][2];$('jmFields').innerHTML=`<label>Oznaka merenja (opciono)<input id="jmRoom" placeholder="npr. Severni zid, terasa, fasada ka ulici"></label>${labels.map((label,index)=>`<label>${label} (m)<input id="jm${index}" type="number" min="0" step="any" inputmode="decimal" required></label>`).join('')}${special?'<label class="workcheck"><input id="jmCeiling" type="checkbox" checked> Plafon</label>':''}${(special||jobModes[mode][1]==='m²')?'<label>Oduzmi otvore (m²)<input id="jmDed" type="number" min="0" step="any" value="0"></label>':''}<p class="muted">${special?'Površina zidova računa se po dužini, širini i visini; plafon je opcion.':'Izračun se prikazuje kada dodate merenje.'}</p>`};
+costRows=function(type,items){const material=type==='materials',entries=items.map((item,index)=>{const detail=material&&item.quantity!=null?`${item.quantity} kom × ${money(item.unitPrice,jw.currency)}`:'';return `<div class="row"><span>${esc(item.name)}${detail?`<br><small>${detail}</small>`:''}</span><b>${money(item.amount,jw.currency)}</b><button type="button" onclick="jw.${type}.splice(${index},1);jobWizard()">Ukloni</button></div>`}).join('')||'<p class="muted">Nema stavki.</p>';const inputs=material?'<div class="row"><input id="materialsName" placeholder="Naziv materijala"><input id="materialsQuantity" type="number" min="0" step="any" placeholder="Količina"><input id="materialsUnitPrice" type="number" min="0" step="any" placeholder="Iznos po komadu"><button type="button" onclick="addWizardCost(\'materials\')">Dodaj</button></div>':`<div class="row"><input id="${type}Name" placeholder="Naziv stavke"><input id="${type}Amount" type="number" min="0" step="any" placeholder="Iznos"><button type="button" onclick="addWizardCost('${type}')">Dodaj</button></div>`;return `<h3>${material?'Materijal':'Dodatni troškovi'}</h3>${entries}${inputs}`};
+addWizardCost=function(type){const material=type==='materials',name=$(`${type}Name`).value.trim(),quantity=material?Number($('materialsQuantity').value):1,unitPrice=material?Number($('materialsUnitPrice').value):Number($(`${type}Amount`).value),amount=quantity*unitPrice;if(!name||!Number.isFinite(amount)||amount<0||quantity<=0){wizardMessage('Unesite naziv, količinu i ispravan iznos.');return}jw[type].push(material?{name,quantity,unitPrice,amount}:{name,amount});jobWizard()};
+const renderWithWalletCard=render;
+render=function(){renderWithWalletCard();if(page==='Pregled'){const links=$('app').querySelector('.primarylinks');if(links)links.innerHTML=[['+','Novi posao',"edit('jobs')"],['Poslovi','Moji poslovi',"go('Poslovi')"],['Mušterije','Mušterije',"go('Mušterije')"],['Merenja','Brzo merenje',"go('Merenja')"],['Troškovi','Novčanik',"go('Moj novčanik')"]].map(([symbol,label,action])=>`<button onclick="${action}"><span class="tileicon">${icon(symbol)}</span><strong>${label}</strong><span class="chevron">›</span></button>`).join('');}};
+render();
+
+// Calm job view: show only the next action and reveal details when needed.
+let simpleJobId='';
+function quickAdd(id){const modal=$('modal');modal.innerHTML=`<h2>Šta želiš da dodaš?</h2><div class="quickadd">${btn('Merenje',`$('modal').close();jobMeasureQuick('${id}')`)}${btn('Materijal',`$('modal').close();jobMaterial('${id}')`)}${btn('Uplatu',`$('modal').close();jobPayment('${id}')`)}${btn('Fotografiju',`$('modal').close();album('${id}')`)}${btn('Fazu radova',`$('modal').close();phaseEdit('${id}')`)}</div>${btn('Otkaži',"$('modal').close()")}`;modal.showModal()}
+function jobMore(id){const modal=$('modal');modal.innerHTML=`<h2>Više opcija</h2><div class="quickadd">${btn('Ponuda / PDF',`$('modal').close();offer('${id}')`)}${btn('Izmeni posao',`$('modal').close();editAllJob('${id}')`)}${btn('Završi posao',`$('modal').close();finishJob('${id}')`)}</div>${btn('Otkaži',"$('modal').close()")}`;modal.showModal()}
+detail=function(id){const job=db.jobs.find(item=>item.id===id);if(!job)return '';if(simpleJobId!==id){simpleJobId=id;activeJobTab='pregled'}const client=db.clients.find(item=>item.id===job.client),currency=job.currency||db.settings.currency,due=Math.max(0,(Number(job.price)||0)-(Number(job.paid)||0));if(activeJobTab!=='pregled')return `${btn('← Nazad na pregled',`showJobTab('${id}','pregled')`)}<h2>${esc(client?.name||'Mušterija')}</h2>${jobTabContent(job)}`;const next=job.tasks.find(task=>!task.done)?.name||(!db.measurements?.some(item=>item.job===id)?'Dodaj prvo merenje':'Sve je spremno za sledeći korak');const cards=[['radovi','Radovi',`${(db.measurements||[]).filter(item=>item.job===id).length} merenja`],['materijal','Materijal',`${job.materials.length} stavki`],['fotografije','Slike',`${job.photos.length} fotografija`],['naplata','Naplata',due?`Ostalo ${money(due,currency)}`:'Sve naplaćeno']];return `${btn('← Moji poslovi',"go('Poslovi')")}<section class="simplejobhead"><span class="tag">${esc(job.status||'Ponuda')}</span><h2>${esc(client?.name||'Mušterija')}</h2><p>${esc(job.name)} · ${esc(job.due||'Bez roka')}</p><strong>Ostalo za naplatu: ${money(due,currency)}</strong></section><div class="simplemain">${btn('+ Dodaj',`quickAdd('${id}')`)}${btn('Više',`jobMore('${id}')`)}</div><section class="nextcard"><span>Sledeće</span><b>${esc(next)}</b><button onclick="quickAdd('${id}')">Dodaj</button></section><section class="simplecards">${cards.map(([tab,label,subtitle])=>`<button onclick="showJobTab('${id}','${tab}')"><b>${label}</b><small>${subtitle}</small><span>›</span></button>`).join('')}</section>`};
+render();
+
+// A saved job reuses the same six-step wizard as a new one. Its original ID,
+// payments, photographs, expenses and issued documents are deliberately retained.
+const commitNewOrEditedJob=commitJob;
+commitJob=function(){
+  if(!jw?.editId) return commitNewOrEditedJob();
+  const w=jw,job=db.jobs.find(item=>item.id===w.editId);
+  if(!job) return commitNewOrEditedJob();
+  const client=db.clients.find(item=>item.id===job.client),site=db.sites.find(item=>item.id===job.site);
+  if(client) Object.assign(client,{name:w.cn.trim(),phone:w.phone||''});
+  if(site) Object.assign(site,{name:w.sn.trim(),address:w.address||''});
+  Object.assign(job,{name:w.works.join(', '),works:[...w.works],workPrices:{...w.rates},currency:w.currency,due:w.due,price:jobPricingTotal(w),materials:[...w.materials],extras:[...w.extras],tasks:[...w.tasks]});
+  db.measurements=(db.measurements||[]).filter(item=>item.job!==job.id);
+  db.measurements.push(...w.measurements.map(row=>({...row,id:row.id||uid(),site:job.site,job:job.id})));
+  delete db.jobDraft;save();jw=null;$('modal').close();openJob(job.id);
+};
+const showJobWizard=jobWizard;
+jobWizard=function(){
+  showJobWizard();
+  if(jw?.editId){
+    const label=$('modal')?.querySelector('.wizardsteps');
+    if(label) label.firstChild.textContent=`Izmeni posao · Korak ${jw.step} od 6`;
+    const submit=$('jwForm button[type="submit"]');
+    if(submit&&jw.step===6) submit.textContent='Sačuvaj izmene';
+  }
+};
+editAllJob=function(id){
+  const job=db.jobs.find(item=>item.id===id);if(!job)return;
+  const client=db.clients.find(item=>item.id===job.client)||{},site=db.sites.find(item=>item.id===job.site)||{};
+  jw={editId:id,step:1,cn:client.name||'',phone:client.phone||'',sn:site.name||'',address:site.address||'',works:[...(job.works||[job.name].filter(Boolean))],measurements:(db.measurements||[]).filter(item=>item.job===id).map(item=>({...item})),rates:{...(job.workPrices||{})},materials:[...(job.materials||[])],extras:[...(job.extras||[])],tasks:[...(job.tasks||[])],currency:job.currency||db.settings.currency||'RSD',due:job.due||''};
+  jobWizard();
+};

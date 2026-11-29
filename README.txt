@@ -1,18 +1,30 @@
-TORLACWORKS — početna PWA verzija
-Raspakujte ZIP i otvorite index.html u Chrome/Edge za lokalni rad.
-Za instaliranje na telefon postavite ceo folder na HTTPS hosting (npr. GitHub Pages). Android: Chrome > Install app; iOS: Safari > Share > Add to Home Screen. Offline keš radi nakon prvog uspešnog učitavanja preko HTTPS.
-Podaci su lokalni za konkretan pregledač i adresu sajta. Nema sinhronizacije, servera ni korisničkih naloga. Redovno izvozite JSON kopiju u Podešavanjima. Fotografije su kompresovane i ograničene prostorom localStorage. Ponuda se čuva kao PDF preko dijaloga za štampu. Kalkulator je opšti geometrijski obračun, ne specijalizovani normativ. Kalendar je lista rokova. Promena valute ne konvertuje iznose. Aplikacija nije fiskalni sistem. Ikona je privremeni originalni znak, ne postojeći zvanični logo.
+TORLAC WORKS — lokalna premium PWA
 
-VERZIJA 3.0 — grafitno-bakarni dizajn, SVG navigacija, pretraga i filtriranje poslova, oduzimanje otvora u kalkulatoru, zaštita od promene valute postojećih zapisa. Pre prelaska izvezite backup iz v2 i uvezite ga u v3 ako se promeni adresa ili putanja aplikacije. Nove kategorije kalkulatora koriste isti opšti geometrijski obračun, ne posebne normative.
+Pokretanje pregleda
 
-V5: Merenja, čuvanje uz objekat, zbir po jedinicama. L/U: izrezi se ne smeju preklapati. Krov: jedna ravan. Fotografije sa oznakama i automatski prenos u ponudu nisu implementirani.
+Pokrenite `POKRENI-PREGLED.cmd`, pa otvorite http://localhost:4173 u pregledaču.
+Za telefon je potreban HTTPS hosting. Android: Chrome > Instaliraj aplikaciju.
+iPhone: Safari > Podeli > Dodaj na početni ekran.
 
-V6: Merenja korak po korak, objekat opciono na kraju. Privremena grupa merenja se cuva tek na kraju.
+Podaci i rezervne kopije
 
-V7: Novi posao vodi kroz šest koraka; klijent, objekat i merenja čuvaju se zajedno na kraju.
+Podaci su lokalni za konkretan uređaj i adresu aplikacije. Nema automatske cloud sinhronizacije.
+U Podešavanjima redovno izvezite rezervnu kopiju i sačuvajte je van telefona.
+Uvoz rezervne kopije spaja zapise koji već ne postoje; ne briše trenutne podatke.
+Nove fotografije se optimizuju i čuvaju lokalno u IndexedDB. Starije fotografije ostaju čitljive.
 
-V10 Simple Edition: četiri glavne opcije; podešavanja ispod njih. U poslu su direktne akcije za merenje, uplatu, trošak, materijal i ponudu. Pre nadogradnje izvezite rezervnu kopiju.
+Šta aplikacija obuhvata
 
-V12: Podeli PDF koristi sistemsko deljenje fajlova na podrzanim mobilnim pregledačima (HTTPS). Ako nije dostupno, PDF se preuzima za rucno slanje. PDF je ponuda, ne fiskalni racun.
+- Novi ili izmenjeni posao u šest koraka.
+- Mušterije, poslovi, materijal, uplate, troškovi i faze radova.
+- Foto-album: pre radova, tokom radova, posle radova i ostalo.
+- Moj novčanik sa stvarnim uplatama, troškovima i iznosima za naplatu.
+- Cenovnik, šabloni poslova, kalendar i obaveštenja u aplikaciji.
+- PDF ponuda je informativna ponuda, nije fiskalni račun niti poreska faktura.
 
-V13.3: Uvod koristi Sora preko Google Fonts kada je internet dostupan; offline koristi Segoe UI ili Arial. Uvod samo pri prvom pokretanju. Za test na telefonu objavite sadržaj foldera na HTTPS hosting.
+Važna ograničenja
+
+- Lokalni podaci nisu zamena za cloud backup.
+- Podsetnici u pozadini zavise od mogućnosti pregledača; aplikacija prikazuje podsetnike kada je otvorena.
+- Android/iOS instalacioni paket i automatska OTA ažuriranja nisu uključeni u ovu PWA verziju.
+- Pre objave na produkciju obavezno proverite rad na pravom Android i iPhone uređaju.
