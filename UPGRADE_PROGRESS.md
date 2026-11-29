@@ -25,6 +25,15 @@ Production deployment is intentionally disabled until the complete workflow is t
 - Added an explicit, recoverable migration action for historical Base64 photographs.
 - Updated the web manifest and service worker for the complete current application shell.
 - Added network-first navigation with offline shell fallback and versioned cache cleanup.
+- Added non-native confirmation flows for destructive actions and currency changes in the active interface.
+- Added an update-ready notice that waits for the user to choose a safe reload.
+- Added job search, full work and payment status filters, sorting, archive and restore flows.
+- Added a configurable business profile with contact, address, tax, bank, payment and offer defaults.
+- Replaced the overloaded home view with four primary destinations and live business figures.
+- Added explicit saved drafts that are listed separately and never replace a new job.
+- Added actionable in-app reminders with read and postpone actions for dates and work phases.
+- Added full-size photo viewing, next/previous controls, mobile swipe and confirmed photo deletion.
+- Added period-based finance dashboard with actual cash flow, expense categories and job results.
 
 ## In progress
 

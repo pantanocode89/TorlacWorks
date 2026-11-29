@@ -66,6 +66,15 @@
     });
     return { migrated: true };
   };
+  const mirrorSnapshot = async data => {
+    if (!data || typeof data !== 'object') return;
+    await transaction('snapshots', 'readwrite', store => store.put({
+      version: 2,
+      createdAt: new Date().toISOString(),
+      source: 'active-application',
+      data
+    }, 'active-twdb'));
+  };
 
   const storePhoto = async (photo) => {
     if (!(photo?.blob instanceof Blob)) throw new Error('Fotografija nije ispravna.');
@@ -126,7 +135,7 @@
     confirm.focus();
   });
 
-  window.TorlacStore = { open, migrateLegacy, migrateHistoricalPhotos, storePhoto, photosForJob, removePhoto, readLegacy };
+  window.TorlacStore = { open, migrateLegacy, mirrorSnapshot, migrateHistoricalPhotos, storePhoto, photosForJob, removePhoto, readLegacy };
   window.TorlacUI = { confirm: safeDialog };
   navigator.storage?.persist?.().catch(() => undefined);
   migrateLegacy().catch(error => console.warn('Torlac Works: bezbedna migracija nije uspela.', error));

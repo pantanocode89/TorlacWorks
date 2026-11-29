@@ -1,0 +1,12 @@
+/* In-app reminders remain functional without a server or background permission. */
+(() => {
+  'use strict';
+  const app=()=>window.TorlacApp, esc=value=>app().esc(value);
+  const today=()=>new Date().toISOString().slice(0,10);
+  const plusDays=days=>{const date=new Date();date.setDate(date.getDate()+days);return date.toISOString().slice(0,10)};
+  const notices=()=>{const db=app().db,state=db.notificationState||{};const items=[];for(const job of db.jobs){if(job.status==='Završeno'||job.status==='Arhivirano')continue;if(job.due&&job.due<=today())items.push({id:`due:${job.id}`,title:job.name,text:job.due<today()?'Rok je prošao.':'Rok je danas.',date:job.due,jobId:job.id});for(const [index,task] of (job.tasks||[]).entries())if(!task.done&&task.end&&task.end<=today())items.push({id:`phase:${job.id}:${index}`,title:task.name,text:`Faza posla „${job.name}” zahteva pažnju.`,date:task.end,jobId:job.id})}for(const event of db.events||[])if(event.date<=today())items.push({id:`event:${event.id}`,title:event.title,text:event.date<today()?'Termin je prošao.':'Termin je danas.',date:event.date});return items.filter(item=>!state[item.id]?.read&&(!state[item.id]?.postponeUntil||state[item.id].postponeUntil<=today())).sort((a,b)=>a.date.localeCompare(b.date))};
+  function view(){const items=notices();return `<h1>Obaveštenja</h1><p class="muted">Podsetnici se prikazuju kada otvorite aplikaciju. Pozadinska obaveštenja zavise od uređaja i dozvole pregledača.</p><div class="premium-list">${items.map(item=>`<article><div><b>${esc(item.title)}</b><small>${esc(item.text)} · ${esc(item.date)}</small></div><div class="item-actions">${item.jobId?`<button onclick="TorlacApp.openJob('${item.jobId}')">Otvori posao</button>`:''}<button onclick="markNotice('${item.id}')">Pročitano</button><button onclick="postponeNotice('${item.id}',1)">Sutra</button><button onclick="postponeNotice('${item.id}',7)">Za 7 dana</button></div></article>`).join('')||'<p class="empty-state">Nema podsetnika koji zahtevaju pažnju.</p>'}</div>`}
+  window.markNotice=id=>{const db=app().db;db.notificationState??={};db.notificationState[id]={...(db.notificationState[id]||{}),read:true};app().save();window.render()};
+  window.postponeNotice=(id,days)=>{const db=app().db;db.notificationState??={};db.notificationState[id]={...(db.notificationState[id]||{}),postponeUntil:plusDays(days)};app().save();window.render()};
+  const baseRender=window.render;window.render=function(){baseRender();if(app().page==='Obaveštenja')document.getElementById('app').innerHTML=view()};window.render();
+})();

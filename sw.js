@@ -1,8 +1,8 @@
-const CACHE = 'torlacworks-shell-v22';
+const CACHE = 'torlacworks-shell-v33';
 const CORE = [
-  './', './index.html', './manifest.json', './style.css?v=29', './app.js?v=28',
-  './premium-foundation.js?v=3', './premium-jobs.js?v=1', './premium-business.js?v=2',
-  './premium-calculators.js?v=1', './premium-offers.js?v=1', './intro.js?v=29',
+  './', './index.html', './manifest.json', './style.css?v=33', './app.js?v=31',
+  './premium-foundation.js?v=4', './premium-jobs.js?v=1', './premium-business.js?v=2',
+  './premium-calculators.js?v=1', './premium-offers.js?v=1', './premium-pwa.js?v=1', './premium-dialogs.js?v=1', './premium-listing.js?v=1', './premium-profile.js?v=1', './premium-home.js?v=1', './premium-drafts.js?v=1', './premium-notifications.js?v=1', './premium-photo-viewer.js?v=1', './premium-finance.js?v=1', './intro.js?v=29',
   './icon-192.png', './icon-512.png', './logo.svg', './logo-print.svg',
   './torlac-solutions-logo.svg', './hero.webp'
 ];
