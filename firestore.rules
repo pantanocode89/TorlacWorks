@@ -1,7 +1,0 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Licenses, activation hashes and device records can only be read or changed by Cloud Functions.
-    match /{document=**} { allow read, write: if false; }
-  }
-}
