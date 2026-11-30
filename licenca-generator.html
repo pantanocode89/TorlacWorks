@@ -1,0 +1,115 @@
+<!doctype html><html lang="sr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TorlacWorks · Generator licenci</title>
+<style>
+:root{--bg:#16181B;--card:#26282C;--ink:#EDEEEC;--muted:#A7ACB2;--line:#3A3D42;--acc:#F28A1E}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+.warn{background:rgba(229,72,77,.14);color:#FF9A9D;border-radius:12px;padding:10px 14px;font-size:13px;margin:12px 0 18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 4px}
+input,textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+textarea{min-height:90px;resize:vertical}input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.seg button{flex:1;min-width:90px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:0 14px}
+button.on,button.main{background:var(--acc);color:#1F2125;border-color:var(--acc)}button.main{width:100%;min-height:52px;font-size:16px;margin-top:14px}
+#out{display:none}#msg{min-height:110px;font-size:13px}.muted{color:var(--muted);font-size:13px}
+.err{color:#FF9A9D;min-height:20px;font-size:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+</style>
+<main>
+<h1>Generator licenci</h1><div class="muted">TorlacWorks · Torlac Solutions · Milos Pantic</div>
+<div class="warn"><b>Ovaj fajl je tajan.</b> U njemu je ključ kojim se prave licence. Ne šalji ga nikome i ne postavljaj na sajt. Napravi rezervnu kopiju (USB ili tvoj Google Drive) — ako se izgubi, za postojeće instalacije nove kodove više ne možeš da praviš.</div>
+
+<section><h2>1. Zahtev od kupca</h2>
+<label for="req">Nalepi celu poruku koju je poslao (ili samo ID uređaja)</label>
+<textarea id="req" placeholder="TorlacWorks — zahtev za aktivaciju&#10;Firma: …&#10;ID uređaja: ABCD-EFGH"></textarea>
+<div class="row"><div><label for="dev">ID uređaja</label><input id="dev" placeholder="ABCD-EFGH" autocomplete="off"></div><div><label for="firm">Firma / ime</label><input id="firm" placeholder="npr. Veluks gradnja"></div></div>
+</section>
+
+<section><h2>2. Trajanje</h2>
+<div class="seg" id="seg"><button data-m="0" class="on">Trajna</button><button data-m="1">1 mesec</button><button data-m="6">6 meseci</button><button data-m="12">1 godina</button><button data-m="x">Do datuma…</button></div>
+<label for="exp">Važi do (uključujući taj dan)</label><input id="exp" type="date" disabled>
+</section>
+
+<section><h2>3. Adresa aplikacije</h2>
+<label for="url">Adresa sajta na kom je aplikacija tog kupca</label><input id="url" placeholder="https://veluks-gradnja.netlify.app/">
+<p class="muted">Pamti se. Svaki kupac može imati svoju adresu.</p>
+<button class="main" id="make">Napravi aktivacioni link</button><div class="err" id="err"></div>
+</section>
+
+<section id="out"><h2>4. Pošalji kupcu</h2>
+<textarea id="msg" readonly></textarea>
+<div class="row" style="margin-top:8px"><button id="copy">Kopiraj poruku</button><button id="viber">Otvori Viber</button></div>
+<p class="muted">Kupac samo dodirne link i aplikacija se otključa.</p>
+</section>
+
+<section><h2>Izdate licence (samo na ovom računaru)</h2><div id="log" class="muted">Još nema.</div>
+<div class="row" style="margin-top:8px"><button id="exportLog">Sačuvaj spisak (CSV)</button></div></section>
+</main>
+<script>
+'use strict';
+const PRIVATE_KEY = {"kty": "EC", "crv": "P-256", "x": "QJx8Vhv5m8ZsNaqAx_9EHm3we8AOKzJ8uZ3nDMzBWdI", "y": "llcbr2lhubBynl5ZpeYMOW0SCRDSehx_ApIYNrbHtyI", "d": "uxYM_3qCWp_BUsmUz9KocUmQmWM_BWBEQ7xr5TeLKHA"};
+const $ = id => document.getElementById(id);
+const b64u = b => { let s = ''; new Uint8Array(b).forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const normId = id => String(id || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/(.{4})(?=.)/, '$1-');
+const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const fmt = s => s ? s.split('-').reverse().join('.') + '.' : 'trajna';
+let months = 0;
+
+$('url').value = LS.get('twgenUrl') || '';
+$('req').oninput = () => {
+  const t = $('req').value;
+  const id = (t.match(/ID[^:\n]*:\s*([0-9A-Za-z]{4}-?[0-9A-Za-z]{4})/) || t.match(/\b([2-9A-Z]{4}-[2-9A-Z]{4})\b/) || [])[1];
+  if (id) $('dev').value = normId(id);
+  const f = (t.match(/Firma:\s*(.+)/) || t.match(/Ime:\s*(.+)/) || [])[1];
+  if (f) $('firm').value = f.trim();
+};
+function setExp() {
+  const e = $('exp');
+  if (months === 'x') { e.disabled = false; if (!e.value) { const d = new Date(); d.setFullYear(d.getFullYear() + 1); e.value = iso(d); } e.focus(); return; }
+  if (!months) { e.value = ''; e.disabled = true; return; }
+  const d = new Date(); d.setMonth(d.getMonth() + Number(months)); e.value = iso(d); e.disabled = true;
+}
+$('seg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  months = b.dataset.m === 'x' ? 'x' : Number(b.dataset.m); setExp();
+};
+$('make').onclick = async () => {
+  $('err').textContent = '';
+  const d = normId($('dev').value), f = $('firm').value.trim(), e = months ? $('exp').value : '';
+  let url = $('url').value.trim();
+  if (!/^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(d)) { $('err').textContent = 'ID uređaja treba da ima 8 znakova, npr. ABCD-EFGH.'; return; }
+  if (months && !/^\d{4}-\d{2}-\d{2}$/.test(e)) { $('err').textContent = 'Izaberi datum isteka.'; return; }
+  if (!/^https?:\/\//.test(url)) { $('err').textContent = 'Upiši adresu aplikacije (počinje sa https://).'; return; }
+  url = url.replace(/#.*$/, ''); if (!/\/$|\.html$/.test(url)) url += '/';
+  LS.set('twgenUrl', url);
+  if (!window.crypto || !crypto.subtle) { $('err').textContent = 'Ovaj pregledač ne podržava potpisivanje. Otvori fajl u Chrome-u ili Edge-u.'; return; }
+  try {
+    const payload = JSON.stringify({ v: 1, d, f, e, i: iso(new Date()) });
+    const raw = new TextEncoder().encode(payload);
+    const key = await crypto.subtle.importKey('jwk', PRIVATE_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, raw);
+    const code = b64u(raw) + '.' + b64u(sig);
+    const link = url + '#aktiviraj=' + code;
+    $('msg').value = 'TorlacWorks — aktivacija' + (f ? ' za ' + f : '') + '\n' + (e ? 'Licenca važi do ' + fmt(e) : 'Trajna licenca') + '\n\nDodirni link da se aplikacija otključa:\n' + link;
+    $('out').style.display = 'block'; $('out').scrollIntoView({ behavior: 'smooth' });
+    const log = JSON.parse(LS.get('twgenLog') || '[]'); log.unshift({ when: iso(new Date()), firm: f, id: d, exp: e, url }); LS.set('twgenLog', JSON.stringify(log.slice(0, 500))); showLog();
+  } catch (err) { $('err').textContent = 'Potpisivanje nije uspelo: ' + (err && err.message || err); }
+};
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('msg').value); $('copy').textContent = 'Kopirano ✓'; } catch (e) { $('msg').select(); document.execCommand('copy'); $('copy').textContent = 'Kopirano ✓'; } setTimeout(() => $('copy').textContent = 'Kopiraj poruku', 1600); };
+$('viber').onclick = () => { location.href = 'viber://forward?text=' + encodeURIComponent($('msg').value); };
+function showLog() {
+  const log = JSON.parse(LS.get('twgenLog') || '[]');
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('log').innerHTML = log.length ? '<table><tr><th>Izdato</th><th>Firma</th><th>ID</th><th>Važi do</th></tr>' + log.map(r => `<tr><td>${fmt(r.when)}</td><td>${esc(r.firm)}</td><td>${esc(r.id)}</td><td>${fmt(r.exp)}</td></tr>`).join('') + '</table>' : 'Još nema.';
+}
+$('exportLog').onclick = () => {
+  const log = JSON.parse(LS.get('twgenLog') || '[]');
+  const csv = 'izdato;firma;id;vazi_do;adresa\n' + log.map(r => [r.when, r.firm, r.id, r.exp || 'trajna', r.url].map(x => '"' + String(x || '').replace(/"/g, '""') + '"').join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'torlacworks-licence.csv'; a.click();
+};
+showLog();
+</script></html>
