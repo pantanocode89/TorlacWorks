@@ -1,0 +1,43 @@
+/* v29: mobilni prikaz čarobnjaka */
+.gdivider{grid-column:1/-1;margin:10px 0 2px;color:var(--v-muted);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+/* mere: zbir u toku sadržaja (ne lebdi preko kartica); prazan se ne prikazuje */
+.v21res{position:static;box-shadow:none}
+.v21res[hidden],.v21viz[hidden]{display:none}
+/* ostale akcije na kraju koraka, kompaktne; dole ostaje samo „Dalje“ */
+.gw .v29more{display:grid;gap:8px;margin-top:2px}
+.gw .v29more button{min-height:46px;font-size:15px;margin:0;border-radius:14px}
+.gw .v29more .glink{min-height:40px;font-size:14px}
+.gw .gfoot .gprimary{min-height:54px;font-size:17px}
+.gw .gbody{scroll-padding-bottom:16px}
+/* brzi unos: tri ista polja u istoj liniji bez obzira na dužinu natpisa */
+.v21row3 label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;margin:0}
+.v21row3 input{width:100%;min-width:0;padding:0 10px}
+/* crtež prostorije: ceo, centriran, srazmeran */
+.v21viz svg{width:100%;max-width:360px;height:auto;max-height:min(130px,22dvh);margin:0 auto}
+/* gornja traka: tačkice se skupljaju na uskim ekranima (320 px) umesto da guraju X van ekrana */
+.gw .gtop{min-width:0}
+.gw .gdots{flex:1 1 auto;min-width:0;justify-content:center;gap:6px}
+.gw .gdots span{flex:0 1 28px;min-width:8px}
+/* ponuda: „Nazad“ sam u redu, na sredini */
+.v18offbar .v29back{grid-column:1/-1;justify-self:center;width:min(100%,280px)}
+/* v31: svaka površina sa svoja dva polja */
+.v31s{grid-template-columns:auto 1fr;align-items:start;padding:10px 12px;gap:0 12px}
+.v31s .v23tog{margin-top:2px}
+.v31main{display:grid;gap:8px;min-width:0}
+.v31head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.v31head b{font-size:16px}
+.v31head .v23area{font-size:16px;white-space:nowrap}
+.v31in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v31in label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;margin:0;font-size:13px;color:var(--v-muted);font-weight:600}
+.v31in input{min-height:50px;font-size:18px;padding:0 12px;width:100%;min-width:0}
+.v31in input.auto{color:var(--v-muted)}
+.v31off{color:var(--v-muted);font-size:13px}
+.v31s .v23rm{justify-self:start;min-height:36px;padding:0 12px;font-size:13px}
+.v31hint{margin:-6px 0 0;color:var(--v-muted);font-size:13px;line-height:1.4}
+/* materijal: tri polja sa natpisima, valuta u svom redu — ništa se ne seče na 320–360 px */
+.v24irow{grid-template-columns:1fr 72px 1.35fr;align-items:end}
+.v24irow .v24f{display:flex;flex-direction:column;gap:4px;margin:0;font-size:13px;color:var(--v-muted);font-weight:600;min-width:0}
+.v24irow .v24f input{width:100%!important;min-width:0;font-size:17px}
+.v24irow .v24cur{grid-column:1/-1;justify-self:end}
+.v24line{font-size:14px}
+.v31cnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;color:var(--v-muted)}.v31cnav button{min-height:40px;padding:0 6px}.v31cnav button[disabled]{opacity:.35}

@@ -1,0 +1,13 @@
+/* TorlacWorks v27: faze radova sa danima */
+.v27ph{display:grid;gap:8px;padding:12px;border-radius:16px;background:var(--v-card);border:1px solid var(--v-line)}
+.v27ph .v20lbl{margin:0}
+.v27list{display:grid;gap:6px}
+.v27list:empty{display:none}
+.v27row{display:grid;grid-template-columns:1fr 64px auto auto;gap:6px;align-items:center}
+.v27row input{min-width:0;min-height:46px}
+.v27row input[inputmode=decimal]{text-align:center;font-weight:700}
+.v27d{font-size:13px;color:var(--v-muted)}
+.v27chips{margin:0}
+.v27chips button{min-height:36px;font-size:13px;padding:0 12px}
+.v27add{margin:0!important;min-height:44px!important}
+.v27sum{font-size:13px;font-weight:700;color:var(--v-accent-ink)}

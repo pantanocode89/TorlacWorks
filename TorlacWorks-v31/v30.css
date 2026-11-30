@@ -1,0 +1,4 @@
+/* v30: izmena posla / dodavanje radova */
+.v30edit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+.v30edit button{min-height:48px;margin:0;font-size:15px}
+.v30delc{margin-top:18px}

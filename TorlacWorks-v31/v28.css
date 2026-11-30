@@ -1,0 +1,38 @@
+/* v28: ekran za aktivaciju i licenca */
+#twgate{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#2A2C31 0%,#16181B 60%);color:#EDEEEC;overflow:auto;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+body.twgated>main,body.twgated>#mobile,body.twgated>#v20nav{display:none}
+.twg-card{width:100%;max-width:400px;text-align:center}
+.twg-logo{width:180px;max-width:60%;height:auto;margin:0 auto 18px;display:block}
+#twgate h1{font-size:24px;margin:0 0 8px;letter-spacing:-.01em;color:#EDEEEC}
+.twg-lead{color:#A7ACB2;font-size:15px;line-height:1.5;margin:0 0 18px}
+.twg-warn{background:rgba(229,72,77,.14);color:#FF9A9D;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.twg-note{color:#A7ACB2;font-size:13px;line-height:1.45;margin:0 0 10px}
+.twg-id{background:#26282C;border:1px solid #3A3D42;border-radius:16px;padding:14px;margin:0 0 14px}
+.twg-id small{display:block;color:#A7ACB2;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.twg-id b{font-size:30px;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:#F28A1E;user-select:all}
+.twg-main{width:100%;min-height:56px;border-radius:16px;border:0!important;background:#F28A1E!important;color:#1F2125!important;opacity:1!important;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 0 24px rgba(242,138,30,.35)}
+.twg-second{width:100%;min-height:50px;border-radius:14px;background:#26282C!important;color:#EDEEEC!important;border:1px solid #3A3D42;font-size:15px;font-weight:600;margin:8px 0 0;cursor:pointer}
+.twg-status{min-height:20px;color:#EDEEEC;font-size:14px;margin:10px 0}
+.twg-more{text-align:left;margin-top:6px}
+.twg-more summary{color:#A7ACB2;font-size:14px;cursor:pointer;padding:8px 0;text-align:center;list-style:none}
+.twg-more summary::-webkit-details-marker{display:none}
+.twg-more textarea{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;background:#26282C;color:#EDEEEC;border:1px solid #3A3D42;padding:10px;font-size:14px}
+.twg-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:28px;color:#7D828A;font-size:12px}
+.twg-foot img{height:18px;width:auto;opacity:.8}
+#twgate button:focus-visible,#twgate textarea:focus-visible{outline:3px solid #F28A1E;outline-offset:-2px}
+
+.v28banner{display:flex;width:100%;text-align:left;align-items:center;gap:10px;margin:0 0 12px;padding:12px 16px;border-radius:16px;background:rgba(242,138,30,.14)!important;color:var(--v-ink)!important;border:1px solid rgba(242,138,30,.45)!important;cursor:pointer}
+.v28banner b{display:block;font-size:15px}
+.v28banner small{display:block;font-size:13px;color:var(--v-muted)}
+.v28banner.bad{background:rgba(229,72,77,.14)!important;border-color:rgba(229,72,77,.5)!important}
+.v28line{font-size:17px;margin:4px 0 4px}
+.v28line span{color:var(--v-muted);font-size:14px}
+.v28bad{color:#E5484D}
+.v28id{letter-spacing:.08em;user-select:all}
+.twg-step{text-align:left;margin:0 0 12px}
+.twg-step>b{display:block;font-size:15px;margin:0 0 8px;color:#EDEEEC}
+.twg-step .twg-note{margin:0}
+.twg-link{background:none!important;border:0!important;color:#A7ACB2!important;text-decoration:underline;font-size:13px;min-height:36px;width:100%;cursor:pointer}
+#twgate [hidden]{display:none!important}
+/* aplikacija, ne sajt: povlačenje nadole ne osvežava stranicu (Chrome pull-to-refresh) i nema „gumenog“ odskakanja */
+html,body{overscroll-behavior-y:none}

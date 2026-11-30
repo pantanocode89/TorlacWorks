@@ -1,0 +1,17 @@
+/* v31: detalji mera, pregled urađenog */
+.v31mrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;text-align:left}
+.v31chev{font-style:normal;color:var(--v-muted);font-size:20px}
+.v31tbl{display:grid;gap:0}
+.v31tbl>div{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n v" "s v";gap:0 12px;padding:10px 0;border-bottom:1px solid var(--v-line)}
+.v31tbl>div:last-child{border-bottom:0}
+.v31tbl span{grid-area:n;font-weight:600;font-size:15px}
+.v31tbl small{grid-area:s;color:var(--v-muted);font-size:13px}
+.v31tbl b{grid-area:v;align-self:center;white-space:nowrap;font-size:15px}
+.v31muted{color:var(--v-muted);font-size:14px;margin:6px 0}
+.v31done h3,.v31dlg h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--v-muted);margin:14px 0 4px}
+dialog.v31dlg{width:min(94vw,480px);max-height:85dvh;border:0;border-radius:20px;padding:0!important;background:var(--v-card);color:var(--v-ink)}
+.v31dlg::backdrop{background:rgba(0,0,0,.55)}
+.v31dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:18px 18px 6px;position:sticky;top:0;background:var(--v-card)}
+.v31dh small{color:var(--v-muted);font-size:13px}.v31dh h2{margin:2px 0 0;font-size:22px}
+.v31x{min-height:44px;min-width:44px;background:transparent!important;color:var(--v-ink)!important;font-size:20px;padding:0}
+.v31db{padding:0 18px 20px}

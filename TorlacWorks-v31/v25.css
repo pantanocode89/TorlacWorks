@@ -1,0 +1,22 @@
+/* TorlacWorks v25: € / din izbor, foto zaglavlje firme, uredan vrh početne */
+.v25seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:14px;overflow:hidden;border:1.5px solid var(--v-line);background:var(--v-card)}
+.v25seg button{min-height:48px!important;margin:0!important;padding:0 10px!important;border-radius:0!important;border:0!important;background:transparent!important;color:var(--v-muted)!important;font-weight:700;font-size:15px}
+.v25seg button[aria-pressed=true]{background:var(--neon,#FF9A2E)!important;color:#1F2125!important;box-shadow:0 0 14px rgba(255,154,46,.45)}
+.v25curwrap{display:grid;gap:6px}
+.v25hint{display:block;font-size:13px;font-weight:600;color:var(--v-accent-ink);min-height:0}
+.v25hint:empty{display:none}
+.v25cur{display:inline-grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;border:1px solid var(--v-line)}
+.v25cur button{min-height:44px!important;min-width:56px;margin:0!important;border-radius:0!important;background:var(--v-card)!important;color:var(--v-muted)!important;font-weight:700;border:0!important}
+.v25cur button[aria-pressed=true]{background:var(--neon,#FF9A2E)!important;color:#1F2125!important}
+
+/* foto firme na početnoj */
+.v15hero img.v25bg{position:absolute;inset:0;top:0;right:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:24% 64%;border-radius:0}
+.v15hero .v15shade{background:linear-gradient(180deg,rgba(15,16,18,.55) 0%,rgba(15,16,18,0) 30%,rgba(15,16,18,0) 55%,rgba(15,16,18,.72) 100%)}
+.v15greet{left:16px!important;right:auto!important;bottom:44px!important}
+.v25glass{display:grid;gap:10px;padding:12px;border-radius:20px;background:rgba(20,21,24,.42);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+.v25date{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#F4F0E8;background:rgba(20,21,24,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16)}
+.v25date svg{width:16px;height:16px;color:var(--neon,#FF9A2E)}
+.v25stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.v25stats button{display:grid;justify-items:start;gap:0;min-height:64px!important;margin:0!important;padding:10px 14px!important;border-radius:16px;background:var(--v-card)!important;color:var(--v-ink)!important;border:1px solid var(--v-line)!important;text-align:left;font-weight:400}
+.v25stats b{font-size:24px;font-weight:800;line-height:1.05;color:var(--neon,#FF9A2E);text-shadow:0 0 12px rgba(255,154,46,.45)}
+.v25stats small{font-size:12px;font-weight:600;color:var(--v-muted)}

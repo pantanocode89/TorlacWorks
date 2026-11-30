@@ -1,0 +1,23 @@
+/* TorlacWorks v26: način merenja, skica u merama, zapamćene cene, grafikon naplaćeno + troškovi */
+.v26kind{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;background:var(--v-card);border:1px solid var(--v-line)}
+.v26kind span{display:grid}.v26kind small{font-size:12px;color:var(--v-muted)}.v26kind b{font-size:15px}
+.v26kind.open{display:grid;gap:6px;border:1.5px solid color-mix(in srgb,var(--neon,#FF9A2E) 65%,transparent);box-shadow:0 0 16px -6px rgba(255,138,30,.6)}
+.v26kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.v26kinds button{display:grid;justify-items:start;gap:2px;min-height:60px!important;margin:0!important;padding:8px 12px!important;border-radius:14px;background:var(--v-bg)!important;color:var(--v-ink)!important;border:1.5px solid var(--v-line)!important;text-align:left;font-weight:400}
+.v26kinds button b{font-size:14px}.v26kinds button small{font-size:12px;color:var(--v-muted)}
+.v26kinds button[aria-pressed=true]{border-color:var(--neon,#FF9A2E)!important;box-shadow:0 0 12px -4px rgba(255,138,30,.7)}
+.v26est{color:#FFC27A!important}
+.v26wl{font-size:9px;font-weight:800;fill:var(--v-ink);paint-order:stroke;stroke:var(--v-card);stroke-width:3px;pointer-events:none}
+.v26mem{font-size:12px;color:var(--v-muted)}
+/* grafikon: dve trake po mesecu */
+.v26legend{display:flex;gap:16px;margin:4px 0 0;font-size:12px;color:var(--v-muted)}
+.v26legend span{display:inline-flex;align-items:center;gap:6px}
+.v26legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.v26legend i.p,.v26bars i.p{background:var(--neon,#FF9A2E)}
+.v26legend i.c,.v26bars i.c{background:#6FA8FF}
+.v26pair>i{display:none}
+.v26bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:100%;height:100%}
+.v26bars i{display:block;width:min(15px,34%);border-radius:4px 4px 0 0;transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.v20bar2:not(.now) .v26bars i.p{opacity:.55}
+.v20bar2.now .v26bars i.p{box-shadow:0 0 12px rgba(255,154,46,.6)}
+.v20bar2.now .v26bars i.c{box-shadow:0 0 10px rgba(111,168,255,.45)}

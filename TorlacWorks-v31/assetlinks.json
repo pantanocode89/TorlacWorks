@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.torlacsolutions.veluks",
+      "sha256_cert_fingerprints": [
+        "D5:0C:0D:07:16:19:30:A1:C9:0B:0B:4D:49:47:A8:D2:F1:86:BB:F3:E6:7E:D0:F2:33:9F:CB:36:16:70:B3:82"
+      ]
+    }
+  }
+]

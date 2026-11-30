@@ -1,0 +1,1 @@
+{"name":"torlacworks","private":true,"scripts":{"test":"node --test tests/*.test.js","license-code":"node tests/lic-helper.js"}}
